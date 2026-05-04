@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Stock Monitor</title>
+<style>
+  :root {
+    --bg: #0d1117;
+    --card: #161b22;
+    --border: #30363d;
+    --text: #e6edf3;
+    --muted: #8b949e;
+    --green: #3fb950;
+    --red: #f85149;
+    --yellow: #d29922;
+    --blue: #58a6ff;
+    --hover: #1f2937;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; padding: 24px;
+    background: var(--bg); color: var(--text);
+    font-family: -apple-system, "PingFang SC", "Helvetica Neue", sans-serif;
+    font-size: 14px;
+  }
+  h1 { margin: 0 0 8px; font-size: 22px; font-weight: 600; }
+  h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; color: var(--muted); }
+  .container { max-width: 1400px; margin: 0 auto; }
+
+  .topbar {
+    display: flex; gap: 16px; align-items: center;
+    padding: 12px 16px; background: var(--card);
+    border: 1px solid var(--border); border-radius: 8px;
+    margin-bottom: 16px;
+  }
+  .status-dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--muted);
+  }
+  .status-dot.ok { background: var(--green); }
+  .status-dot.error { background: var(--red); }
+  .status-dot.closed { background: var(--yellow); }
+
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 16px;
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px;
+  }
+
+  .threshold-row {
+    display: flex; gap: 12px; align-items: center; margin-bottom: 8px;
+  }
+  .threshold-row label {
+    flex: 0 0 80px; color: var(--muted);
+  }
+  input[type=number], input[type=text] {
+    background: #0d1117; color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 4px 8px; font-size: 13px; width: 80px;
+    font-family: inherit;
+  }
+  input[type=number]:focus { outline: 1px solid var(--blue); border-color: var(--blue); }
+
+  button {
+    background: #21262d; color: var(--text);
+    border: 1px solid var(--border); border-radius: 4px;
+    padding: 5px 12px; cursor: pointer; font-size: 13px;
+    font-family: inherit;
+  }
+  button:hover { background: #30363d; }
+  button.primary { background: #238636; border-color: #2ea043; }
+  button.primary:hover { background: #2ea043; }
+
+  table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  th, td {
+    padding: 8px 10px; text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+  th { color: var(--muted); font-weight: 500; font-size: 12px; }
+  td.num { font-variant-numeric: tabular-nums; text-align: right; }
+  tr.disabled { opacity: 0.4; }
+  tr:hover { background: var(--hover); }
+  .badge { display: inline-block; padding: 2px 6px; border-radius: 3px; font-size: 11px; }
+  .badge.large { background: #1f6feb33; color: #58a6ff; }
+  .badge.small { background: #d2992233; color: #d29922; }
+  .pct.red { color: var(--red); }
+  .pct.green { color: var(--green); }
+  .armed { color: var(--green); }
+  .triggered { color: var(--yellow); }
+  .ev-drop { color: var(--red); }
+  .ev-rise { color: var(--green); }
+
+  .events-card { max-height: 400px; overflow-y: auto; }
+  .empty { color: var(--muted); padding: 16px; text-align: center; }
+
+  .input-cell input { width: 60px; }
+  .toast {
+    position: fixed; bottom: 20px; right: 20px;
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; padding: 10px 16px;
+    transform: translateY(100px); opacity: 0;
+    transition: all 0.2s;
+  }
+  .toast.show { transform: translateY(0); opacity: 1; }
+  .toast.error { border-color: var(--red); }
+  .toast.ok { border-color: var(--green); }
+</style>
+</head>
+<body>
+  <div class="container">
+    <h1>📊 Stock Monitor</h1>
+
+    <div class="topbar">
+      <div><span id="statusDot" class="status-dot"></span> <span id="statusText">连接中...</span></div>
+      <div>市场: <span id="marketStatus">—</span></div>
+      <div>最后轮询: <span id="lastPoll">—</span></div>
+      <div style="margin-left:auto">交易日: <span id="currentDate">—</span></div>
+      <button onclick="refresh()">刷新</button>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>全局阈值</h2>
+        <div class="threshold-row">
+          <label>下跌</label>
+          大盘 <input type="number" id="dropLarge" step="any" min="0.01" max="50" /> %
+          小盘 <input type="number" id="dropSmall" step="any" min="0.01" max="50" /> %
+        </div>
+        <div class="threshold-row">
+          <label>上涨</label>
+          大盘 <input type="number" id="riseLarge" step="any" min="0.01" max="50" /> %
+          小盘 <input type="number" id="riseSmall" step="any" min="0.01" max="50" /> %
+        </div>
+        <div style="margin-top:12px; display:flex; gap:8px; align-items:center;">
+          <label style="color:var(--muted)">
+            <input type="checkbox" id="applyAll" /> 同时覆盖所有股票的自定义阈值
+          </label>
+          <button class="primary" onclick="saveGlobal()" style="margin-left:auto">保存全局阈值</button>
+        </div>
+      </div>
+
+      <div class="card events-card">
+        <h2>今日警报 <span id="eventCount" style="color:var(--muted); font-weight:normal"></span></h2>
+        <table id="eventsTable">
+          <thead>
+            <tr>
+              <th>时间</th><th>类型</th><th>代码</th><th>名称</th>
+              <th class="num">极值</th><th class="num">现价</th><th class="num">幅度</th>
+            </tr>
+          </thead>
+          <tbody id="eventsBody"></tbody>
+        </table>
+        <div id="eventsEmpty" class="empty" style="display:none">今日暂无警报</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex; align-items:center; gap:12px; margin-bottom:12px;">
+        <h2 style="margin:0">股票列表 <span id="tickerCount" style="color:var(--muted); font-weight:normal"></span></h2>
+        <div style="margin-left:auto; display:flex; gap:8px; align-items:center;">
+          <input type="text" id="addSymbol" placeholder="AAPL / 0700.HK / 600519.SS"
+                 style="width:240px; text-transform:uppercase;" />
+          <button class="primary" onclick="addTicker()">+ 添加股票</button>
+        </div>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>代码</th><th>名称</th><th>分类</th>
+            <th class="num">市值</th><th class="num">现价</th>
+            <th class="num">日高</th><th class="num">日低</th>
+            <th class="num">回撤%</th><th class="num">反弹%</th>
+            <th class="num">下跌阈值</th><th class="num">上涨阈值</th>
+            <th>状态</th><th>启用</th><th></th><th></th>
+          </tr>
+        </thead>
+        <tbody id="tickersBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="/web/app.js"></script>
+</body>
+</html>

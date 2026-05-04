@@ -1,0 +1,6 @@
+yfinance>=0.2.40
+pyyaml>=6.0
+python-dotenv>=1.0.0
+pytz>=2024.1
+fastapi>=0.110.0
+uvicorn[standard]>=0.27.0

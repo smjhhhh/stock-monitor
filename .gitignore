@@ -1,0 +1,17 @@
+.env
+logs/
+state.json
+events.log
+settings.json
+__pycache__/
+*.pyc
+.venv/
+venv/
+dist/
+*.dmg
+.DS_Store
+.claude/
+
+# 含本机 hardcoded 路径，发布版用 installer/*.template
+com.user.stockmonitor.plist
+

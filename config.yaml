@@ -1,0 +1,50 @@
+# 监控配置
+
+# 大/小盘市值分界线（美元）。市值 >= 此值用 large_cap_threshold，否则用 small_cap_threshold
+market_cap_boundary: 10_000_000_000  # $10B
+
+# 回撤阈值（从当日最高点跌幅）
+large_cap_threshold: 0.02  # 大盘股 2%
+small_cap_threshold: 0.04  # 小盘股 4%
+
+# 轮询间隔（秒）
+poll_interval: 60
+
+# 美股交易时段（美东时间，含夏令时自动处理）
+market_open: "09:30"
+market_close: "16:00"
+
+# 监控的股票
+# cap 可选: auto（启动时自动按市值分类）、large、small
+# threshold 可选: 显式覆盖阈值（小数，比如 0.03 表示 3%）
+tickers:
+  # 大盘股（auto 启动时验证）
+  - { symbol: AAPL, name: 苹果, cap: auto }
+  - { symbol: MSFT, name: 微软, cap: auto }
+  - { symbol: NVDA, name: 英伟达, cap: auto }
+  - { symbol: AMZN, name: 亚马逊, cap: auto }
+  - { symbol: TSLA, name: 特斯拉, cap: auto }
+  - { symbol: ASML, name: 阿斯麦, cap: auto }
+  - { symbol: AMD,  name: 美国超微, cap: auto }
+  - { symbol: BABA, name: 阿里巴巴, cap: auto }
+  - { symbol: PLTR, name: Palantir, cap: auto }
+  - { symbol: MU,   name: 美光科技, cap: auto }
+  - { symbol: SCCO, name: 南方铜业, cap: auto }
+  - { symbol: ALB,  name: 美国雅保, cap: auto }
+  - { symbol: SPY,  name: 标普500ETF, cap: auto }
+  - { symbol: SNDK, name: 闪迪, cap: auto }
+
+  # 小盘股
+  - { symbol: AIRO, name: AIRO Group, cap: auto }
+  - { symbol: BKSY, name: BlackSky, cap: auto }
+  - { symbol: CHYM, name: Chime Financial, cap: auto }
+  - { symbol: ERO,  name: Ero Copper, cap: auto }
+  - { symbol: FIGR, name: Figure Technologies, cap: auto }
+  - { symbol: LOAR, name: Loar Holdings, cap: auto }
+  - { symbol: LTBR, name: Lightbridge, cap: auto }
+  - { symbol: LUNR, name: Intuitive Machines, cap: auto }
+  - { symbol: OKLO, name: Oklo, cap: auto }
+  - { symbol: RKLB, name: Rocket Lab, cap: auto }
+  - { symbol: SLDP, name: Solid Power, cap: auto }
+  - { symbol: SOFI, name: SoFi, cap: auto }
+  - { symbol: TGB,  name: Taseko Mines, cap: auto }
